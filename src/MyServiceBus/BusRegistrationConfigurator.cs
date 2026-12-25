@@ -420,9 +420,11 @@ public class BusRegistrationConfigurator : IBusRegistrationConfigurator
             .ToArray();
     }
 
-    public void Build()
+    public void Build() => Build(addLogging: true);
+
+    internal void Build(bool addLogging)
     {
-        if (!Services.Any(d => d.ServiceType == typeof(ILoggerFactory)))
+        if (addLogging && !Services.Any(d => d.ServiceType == typeof(ILoggerFactory)))
             Services.AddLogging(b => b.AddSimpleConsole());
 
         _topology.Contracts.Freeze(_topology.Messages.Select(m => m.MessageType));

@@ -7,10 +7,16 @@ public static class ServiceExtensions
 {
     public static IServiceCollection AddServiceBus(this IServiceCollection services, Action<IBusRegistrationConfigurator> configure)
     {
+        return RegisterBus(services, configure, addLogging: true);
+    }
+
+    internal static IServiceCollection RegisterBus(IServiceCollection services,
+        Action<IBusRegistrationConfigurator> configure, bool addLogging)
+    {
         var configurator = new BusRegistrationConfigurator(services);
         configure(configurator);
 
-        configurator.Build();
+        configurator.Build(addLogging);
 
         services.AddSingleton(typeof(IConsumerFactory<>), typeof(ScopeConsumerFactory<>));
 
