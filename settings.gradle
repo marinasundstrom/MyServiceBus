@@ -50,6 +50,9 @@ project(':myservicebus-logging').projectDir = file("${javaDir}/myservicebus-logg
 include 'myservicebus-tasks'
 project(':myservicebus-tasks').projectDir = file("${javaDir}/myservicebus-tasks")
 
+include 'myservicebus-mqtt'
+project(':myservicebus-mqtt').projectDir = file("${javaDir}/myservicebus-mqtt")
+
 include 'myservicebus-rabbitmq'
 project(':myservicebus-rabbitmq').projectDir = file("${javaDir}/myservicebus-rabbitmq")
 

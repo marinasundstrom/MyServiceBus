@@ -51,6 +51,7 @@ public final class PackageSmoke {
         requireType(MessageBus.class);
         requireType(BusInspectionProvider.class);
         requireType(MonitoringExporterOptions.class);
+        requireType(com.myservicebus.mqtt.MqttTransport.class);
         requireType(RabbitMqFactoryConfigurator.class);
         requireType(AzureServiceBusFactoryConfigurator.class);
         requireType(AmazonSqsFactoryConfigurator.class);

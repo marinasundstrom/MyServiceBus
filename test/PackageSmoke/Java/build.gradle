@@ -15,6 +15,7 @@ repositories {
         'myservicebus-postgresql',
         'myservicebus-inspection',
         'myservicebus-monitoring',
+        'myservicebus-mqtt',
         'myservicebus-rabbitmq',
         'myservicebus-azure-service-bus',
         'myservicebus-amazon-sqs',
@@ -38,6 +39,7 @@ dependencies {
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-postgresql:0.1.0-preview.12'
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-inspection:0.1.0-preview.12'
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-monitoring:0.1.0-preview.12'
+    implementation 'io.github.marinasundstrom.myservicebus:myservicebus-mqtt:0.1.0-preview.12'
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-rabbitmq:0.1.0-preview.12'
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-azure-service-bus:0.1.0-preview.12'
     implementation 'io.github.marinasundstrom.myservicebus:myservicebus-amazon-sqs:0.1.0-preview.12'

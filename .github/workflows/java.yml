@@ -36,6 +36,14 @@ jobs:
         run: ./eng/verify-release-versions.sh
       - name: Build with Gradle
         run: gradle test publish
+      - name: Verify live MQTT send and publish
+        env:
+          MQTT_TEST_BROKER: mqtt://127.0.0.1:1884
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y mosquitto
+          mosquitto -p 1884 -d
+          gradle :myservicebus-mqtt:test
       - name: Start Amazon SQS/SNS emulator
         run: docker compose -f test/AmazonSqsLocalStack/compose.yaml up -d --wait
       - name: Test Amazon SQS/SNS transport

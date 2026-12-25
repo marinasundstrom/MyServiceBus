@@ -18,6 +18,7 @@ repositories {
         'myservicebus-postgresql',
         'myservicebus-inspection',
         'myservicebus-monitoring',
+        'myservicebus-mqtt',
         'myservicebus-rabbitmq',
         'myservicebus-azure-service-bus',
         'myservicebus-amazon-sqs',

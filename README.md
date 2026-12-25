@@ -123,6 +123,7 @@ See the [Kotlin guide](docs/kotlin/how-to-use.md) and the evolving
 | [`io.github.marinasundstrom.myservicebus:myservicebus-tasks`](https://central.sonatype.com/artifact/io.github.marinasundstrom.myservicebus/myservicebus-tasks) | Asynchronous task and cancellation abstractions |
 | [`io.github.marinasundstrom.myservicebus:myservicebus-rabbitmq`](https://central.sonatype.com/artifact/io.github.marinasundstrom.myservicebus/myservicebus-rabbitmq) | RabbitMQ transport and configuration integration |
 | `io.github.marinasundstrom.myservicebus:myservicebus-azure-service-bus` | Verified-preview Azure Service Bus transport for direct send and publish/subscribe |
+| `io.github.marinasundstrom.myservicebus:myservicebus-mqtt` | [MQTT transport](docs/mqtt-transport.md) for live commands and events |
 | `io.github.marinasundstrom.myservicebus:myservicebus-amazon-sqs` | Amazon SQS queues and SNS publish/subscribe transport |
 | [`io.github.marinasundstrom.myservicebus:myservicebus-testing`](https://central.sonatype.com/artifact/io.github.marinasundstrom.myservicebus/myservicebus-testing) | In-memory test harness and testing utilities |
 
