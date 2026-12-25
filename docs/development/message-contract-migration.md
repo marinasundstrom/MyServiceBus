@@ -32,7 +32,7 @@ URN and broker entity names remain independent. RabbitMQ formatters are held by 
 bus configurator, and per-message names apply to publishing and consumer bindings.
 The legacy static formatter affects direct formatter calls and the initial default
 of subsequently created configurators; configuring a bus no longer mutates it.
-One logical bus per application remains the supported hosting model.
+Each bus has its own contract registry.
 
 Bus-level URN overrides win over attributes/annotations and are frozen after
 configuration. They apply to normal envelope publication, receive matching, requests,

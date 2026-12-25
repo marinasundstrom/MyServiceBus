@@ -42,9 +42,7 @@ The standalone factory path and the dependency-injection-integrated path are bot
 
 The default dependency-injection experience should register one logical bus and one unambiguous set of publish, send, request, lifecycle, topology, and telemetry services. This is the normal application model in both C# and Java.
 
-Multiple buses in one process are currently unsupported. Do not add C# marker-interface registrations, keyed services, ambient bus names, or service-locator selection merely to reproduce MassTransit's multi-bus API. Those approaches would complicate the ordinary hosting model and do not map naturally to the current Java dependency-injection abstraction.
-
-Reconsider this boundary only when a concrete application requirement demonstrates that separate processes are inadequate. Any future proposal must define independent lifecycle, capabilities, endpoint ownership, topology, and telemetry in both reference clients without making single-bus applications more complex.
+Services that connect to several brokers can register additional buses under marker interfaces. Configure each bus with its own consumers and transport. Select the destination bus explicitly when sending or publishing from application code.
 
 The in-process mediator is not another hosted bus identity. It is a local dispatch mode that reuses handler, consumer, consumer-method, topology, and pipeline concepts without claiming broker delivery semantics. Its narrow C# and Java interfaces expose local intent without destination-aware bus operations; application services should prefer those segregated contracts.
 

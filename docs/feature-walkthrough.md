@@ -22,6 +22,7 @@ For Java build and run instructions, including JDK 17 setup and how to run the t
   - [Configuration](#configuration)
   - [JSON interoperability profiles](#json-interoperability-profiles)
   - [Dependency Injection](#dependency-injection)
+  - [Multiple buses](#multiple-buses)
   - [Logging](#logging)
   - [OpenTelemetry](#opentelemetry)
   - [Hooks and Runtime Monitoring](#hooks-and-runtime-monitoring)
@@ -1404,6 +1405,86 @@ public class MyService {
 ```
 
 ---
+
+### Multiple buses
+
+Most services register one bus and add all their receive endpoints to it. When one service needs two brokers, keep the ordinary bus registration and declare an empty marker interface for the additional bus. Register application dependencies once. Consumers on either bus can inject them, with scoped dependencies owned by the message scope.
+
+For example, a RabbitMQ order consumer can look up a device using the service's repository and publish a command on MQTT. Here MQTT is registered first so its transport is available when RabbitMQ begins receiving with sequential startup.
+
+```csharp
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddServiceBus<IMqttBus>(bus =>
+{
+    bus.AddConsumer<DeviceCommandConsumer>();
+    bus.UsingMqtt(new Uri("mqtt://localhost:1883"));
+});
+builder.Services.AddServiceBus(bus =>
+{
+    bus.AddConsumer<DispatchDeviceCommand>();
+    bus.UsingRabbitMq((context, rabbit) => rabbit.ConfigureEndpoints(context));
+});
+
+public interface IMqttBus : IMessageBus { }
+
+public sealed class DispatchDeviceCommand(IOrderRepository orders, IMqttBus mqtt)
+    : IConsumer<OrderAccepted>
+{
+    public async Task Consume(ConsumeContext<OrderAccepted> context)
+    {
+        var deviceId = await orders.GetDeviceId(context.Message.OrderId);
+        await mqtt.Publish(new DeviceCommand(deviceId));
+    }
+}
+```
+
+The .NET host starts and stops the registered buses. Application code injects `IMessageBus` for the default bus and `IMqttBus` for MQTT. The marker overload uses runtime proxy generation and requires dynamic code.
+
+In Java, declare the additional bus as an interface and pass its class token during registration. The application container constructs consumers and their dependencies. Each registration configures its own transport and endpoint bindings.
+
+```java
+public interface MqttBus extends MessageBus {}
+
+public final class DispatchDeviceCommand implements Consumer<OrderAccepted> {
+    private final OrderRepository orders;
+    private final MqttBus mqtt;
+
+    @Inject
+    public DispatchDeviceCommand(OrderRepository orders, MqttBus mqtt) {
+        this.orders = orders;
+        this.mqtt = mqtt;
+    }
+
+    public CompletableFuture<Void> consume(ConsumeContext<OrderAccepted> context) {
+        return orders.getDeviceId(context.getMessage().orderId())
+                .thenCompose(id -> mqtt.publish(new DeviceCommand(id)));
+    }
+}
+```
+
+```java
+var services = ServiceCollection.create();
+services.addScoped(OrderRepository.class, SqlOrderRepository.class);
+var registration = services.from(MessageBusServices.class);
+registration.addServiceBus(MqttBus.class, bus -> {
+    bus.addConsumer(DeviceCommandConsumer.class);
+    bus.using(MqttFactoryConfigurator.class, (ctx, mqtt) ->
+            mqtt.host(URI.create("mqtt://localhost:1883"), MqttConnectOptions::new));
+});
+registration.addServiceBus(bus -> {
+    bus.addConsumer(DispatchDeviceCommand.class);
+    bus.using(RabbitMqFactoryConfigurator.class,
+            (ctx, rabbit) -> rabbit.configureEndpoints(ctx));
+});
+
+var application = services.buildServiceProvider();
+try (var host = application.getRequiredService(MessageBusHost.class)) {
+    host.start();
+    runService(application);
+}
+```
+
+The Java host starts the buses in registration order and stops them in reverse order. A failed startup stops buses that already started. This follows the default-bus and marker-interface conventions in [MassTransit MultiBus](https://masstransit.io/documentation/configuration/multibus).
 
 ### Logging
 

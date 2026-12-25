@@ -27,7 +27,7 @@
 - **Queryable Topology as a Foundation**: Model messages, endpoints, consumers, and bindings with corresponding, idiomatic C# and Java APIs. Runtime provisioning, inspection, and future dashboards must project from this model instead of independently inferring topology.
 - **Mediator as Local Execution**: Reuse consumers and pipelines in process for tests and deliberately local interactions, while directing externally observable events through the broker-backed bus instead of maintaining parallel mediator and bus paths by default.
 - **Mediator as a Primary Product Path**: Make MyServiceBus a credible MediatR replacement for commands, queries, notifications, and response handlers, with dedicated C# and Java handler APIs, generated dispatch, permissive licensing, and no requirement to adopt a broker. Preserve a coherent migration path when a local boundary later becomes distributed.
-- **One Supported Bus per Application**: Keep hosting, dependency injection, lifecycle, topology, and telemetry centered on one logical bus. Multiple hosted bus instances are out of scope unless a concrete cross-platform use case later justifies an idiomatic C# and Java design.
+- **Independent bus registrations**: Keep single-bus setup simple and let services register separate transports and consumers when connecting to multiple brokers.
 
 See the [design philosophy](design-philosophy.md) for how these goals shape cross-platform APIs and configuration.
 See the [architecture](../myservicebus-architecture.md) and [roadmap](../roadmap.md) for the intended system boundaries and delivery sequence.

@@ -32,7 +32,7 @@ Use these rules when accepting roadmap work:
 10. Treat the normalized topology query model as a foundational API. Runtime provisioning, inspection, and dashboards must consume it rather than constructing separate topology interpretations.
 11. Keep broker-backed service-bus semantics as the stable product boundary. Explore HTTP, webhooks, realtime sessions, and similar delivery mechanisms separately and generalize the core only from demonstrated shared requirements.
 12. Treat mediator dispatch as an explicitly local execution mode. Externally observable events normally follow the broker-backed path.
-13. Support one logical bus per application. Do not add multiple hosted buses solely for MassTransit compatibility; reconsider them only for a concrete cross-platform use case with an idiomatic Java dependency-injection model.
+13. Support multiple buses in one service with per-bus lifecycle, transport and consumer registration.
 14. Prioritize delivery integrity, secure deployment, operability, resilience evidence, and a predictable support lifecycle ahead of dashboard depth, additional transports, or feature-catalog parity.
 15. Treat production readiness as an evidence-backed status for a named release and capability set, not as a general description of the project.
 

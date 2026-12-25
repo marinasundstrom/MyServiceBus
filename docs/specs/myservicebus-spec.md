@@ -80,7 +80,7 @@ When several consumers on one endpoint match one source delivery, they form one 
 
 ### Bus and mediator
 
-A **bus** coordinates configuration, endpoints, topology, transport lifecycle, and broker-backed message operations. The supported hosting model is one logical bus per application.
+A **bus** coordinates configuration, endpoints, topology, transport lifecycle, and broker-backed message operations. An application can host independently configured buses. Each bus owns its transport, endpoint bindings, consumer registrations and pipelines. An outbound operation uses the selected bus.
 
 A **mediator** applies compatible message, consumer, request, response, pipeline, and fault concepts within one process. It does not imply durability, independent delivery, broker settlement, or externally observable publication.
 
@@ -213,8 +213,7 @@ The base specification does not require:
 - every optional feature in every client;
 - exactly-once broker delivery or application effects;
 - one abstraction that erases the differences between queues, streams, webhooks, and realtime sessions;
-- a particular dependency-injection, logging, tracing, or serializer library; or
-- multiple hosted buses in one application.
+- a particular dependency-injection, logging, tracing, or serializer library.
 
 These boundaries allow MyServiceBus to grow from two aligned implementations into a specification that future implementations can follow.
 
