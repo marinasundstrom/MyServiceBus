@@ -57,6 +57,7 @@ public class MessageBusImpl implements MessageBus, ReceiveEndpointConnector {
     private final Set<String> rawConsumerEndpoints = new HashSet<>();
     private final Set<String> consumerTransportEndpoints = new HashSet<>();
     private final Function<Class<?>, ConsumerFactory> consumerFactoryFactory;
+    private final ServiceProvider consumerProvider;
     private final BusHookDispatcher hooks;
     private volatile BusState state = BusState.STOPPED;
 
@@ -65,6 +66,12 @@ public class MessageBusImpl implements MessageBus, ReceiveEndpointConnector {
     }
 
     public MessageBusImpl(ServiceProvider serviceProvider, Function<Class<?>, ConsumerFactory> consumerFactoryFactory) {
+        this(serviceProvider, consumerFactoryFactory, serviceProvider);
+    }
+
+    MessageBusImpl(ServiceProvider serviceProvider, Function<Class<?>, ConsumerFactory> consumerFactoryFactory,
+            ServiceProvider consumerProvider) {
+        this.consumerProvider = consumerProvider;
         this.serviceProvider = serviceProvider;
         this.consumerFactoryFactory = consumerFactoryFactory;
         this.transportFactory = serviceProvider.getService(TransportFactory.class);
@@ -180,7 +187,7 @@ public class MessageBusImpl implements MessageBus, ReceiveEndpointConnector {
         if (consumerDef.getInvoker() != null) {
             @SuppressWarnings({ "unchecked", "rawtypes" })
             Filter<ConsumeContext<Object>> methodFilter = new ConsumerInvocationFilter(
-                    serviceProvider,
+                    consumerProvider,
                     consumerDef.getInvoker());
             consumerFilter = methodFilter;
         } else {

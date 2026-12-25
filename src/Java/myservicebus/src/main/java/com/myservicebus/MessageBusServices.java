@@ -1,9 +1,16 @@
 package com.myservicebus;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
-import com.myservicebus.ScopeConsumerFactory;
+import com.myservicebus.di.ServiceProvider;
+import com.myservicebus.di.ServiceProviderBasedProvider;
 import com.myservicebus.di.ServiceCollection;
 import com.myservicebus.di.ServiceCollectionDecorator;
 import com.myservicebus.logging.LoggerFactory;
@@ -12,12 +19,68 @@ import com.myservicebus.logging.ConsoleLoggerConfig;
 
 public class MessageBusServices extends ServiceCollectionDecorator {
 
+    private record RegisteredBus<T extends MessageBus>(ServiceProviderBasedProvider<T> factory)
+            implements ServiceProviderBasedProvider<T> {
+        @Override
+        public Supplier<? extends T> create(ServiceProvider provider) {
+            return factory.create(provider);
+        }
+    }
+
     public MessageBusServices(ServiceCollection inner) {
         super(inner);
     }
 
     public ServiceCollection addServiceBus(Consumer<BusRegistrationConfigurator> configure) {
+        return register(configure, inner, Function.identity());
+    }
 
+    /** Registers an additional bus under a marker interface in the application container. */
+    public <TBus extends MessageBus> ServiceCollection addServiceBus(Class<TBus> marker,
+            Consumer<BusRegistrationConfigurator> configure) {
+        Objects.requireNonNull(configure);
+        if (!marker.isInterface() || marker == MessageBus.class || !MessageBus.class.isAssignableFrom(marker)
+                || !Arrays.asList(MessageBus.class.getMethods()).containsAll(Arrays.asList(marker.getMethods()))) {
+            throw new IllegalArgumentException("Expected a marker interface extending MessageBus.");
+        }
+        if (inner.getDescriptors().stream().anyMatch(d -> d.getServiceType().equals(marker))) {
+            throw new IllegalArgumentException("Bus already registered: " + marker.getName());
+        }
+        var runtime = ServiceCollection.create();
+        // Resolve the application provider when DI constructs the marker, after all registrations.
+        record Application(ServiceProvider provider) {}
+        runtime.from(MessageBusServices.class).register(configure, inner,
+                local -> local.getRequiredService(Application.class).provider());
+        inner.tryAddScoped(ConsumeContextProvider.class, ConsumeContextProvider::new);
+        inner.addSingleton(marker, new RegisteredBus<>(app -> () -> {
+            var local = ServiceCollection.create();
+            runtime.forEach(local::add);
+            local.addSingleton(Application.class, () -> new Application(app));
+            MessageBus bus = local.buildServiceProvider().getRequiredService(MessageBus.class);
+            return marker.cast(Proxy.newProxyInstance(marker.getClassLoader(), new Class<?>[] { marker },
+                    (proxy, method, args) -> {
+                        if (method.getDeclaringClass() == Object.class) {
+                            if (method.getName().equals("equals")) return proxy == args[0];
+                            if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
+                        }
+                        try {
+                            return method.invoke(bus, args);
+                        } catch (InvocationTargetException ex) {
+                            throw ex.getCause();
+                        }
+                    }));
+        }));
+        inner.tryAddSingleton(MessageBusHost.class, app -> () -> new MessageBusHost(inner.getDescriptors().stream()
+                .filter(descriptor -> descriptor.getImplementationFactory() instanceof RegisteredBus<?>)
+                .map(descriptor -> descriptor.getServiceType())
+                .distinct()
+                .map(type -> app.getRequiredService(type.asSubclass(MessageBus.class)))
+                .toList()));
+        return inner;
+    }
+
+    private ServiceCollection register(Consumer<BusRegistrationConfigurator> configure,
+            ServiceCollection consumerServices, Function<ServiceProvider, ServiceProvider> consumerProvider) {
         boolean hasLogger = inner.getDescriptors().stream()
                 .anyMatch(d -> d.getServiceType().equals(LoggerFactory.class));
         if (!hasLogger) {
@@ -25,13 +88,13 @@ public class MessageBusServices extends ServiceCollectionDecorator {
                     sp -> () -> new ConsoleLoggerFactory(new ConsoleLoggerConfig()));
         }
 
-        BusRegistrationConfiguratorImpl cfg = new BusRegistrationConfiguratorImpl(inner);
+        BusRegistrationConfiguratorImpl cfg = new BusRegistrationConfiguratorImpl(inner, consumerServices);
         if (configure != null) {
             configure.accept(cfg);
         }
         cfg.complete();
 
-        inner.addSingleton(MessageBus.class, sp -> () -> {
+        inner.addSingleton(MessageBus.class, new RegisteredBus<>(sp -> () -> {
             Object factoryConfigurator = null;
             if (cfg.getFactoryConfiguratorClass() != null) {
                 factoryConfigurator = sp.getService(cfg.getFactoryConfiguratorClass());
@@ -40,7 +103,8 @@ public class MessageBusServices extends ServiceCollectionDecorator {
                     cfg.getTransportConfigure().accept(context, factoryConfigurator);
                 }
             }
-            MessageBusImpl bus = new MessageBusImpl(sp, type -> new ScopeConsumerFactory(sp));
+            ServiceProvider application = consumerProvider.apply(sp);
+            MessageBusImpl bus = new MessageBusImpl(sp, type -> new ScopeConsumerFactory(application), application);
             if (factoryConfigurator != null) {
                 try {
                     Method m = factoryConfigurator.getClass().getDeclaredMethod("applyHandlers", MessageBusImpl.class);
@@ -51,7 +115,7 @@ public class MessageBusServices extends ServiceCollectionDecorator {
                 }
             }
             return bus;
-        });
+        }));
 
         inner.addSingleton(ReceiveEndpointConnector.class,
                 sp -> () -> (ReceiveEndpointConnector) sp.getService(MessageBus.class));

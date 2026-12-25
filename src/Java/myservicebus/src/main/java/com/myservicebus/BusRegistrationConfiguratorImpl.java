@@ -32,7 +32,8 @@ import com.myservicebus.orchestration.SagaStateMachineRegistration;
 
 public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigurator {
 
-    private ServiceCollection serviceCollection;
+    private final ServiceCollection serviceCollection;
+    private final ServiceCollection consumerServices;
     private TopologyRegistry topology = new TopologyRegistry();
     private PipeConfigurator<SendContext> sendConfigurator = new PipeConfigurator<>();
     private PipeConfigurator<PublishContext> publishConfigurator = new PipeConfigurator<>();
@@ -52,7 +53,12 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
     private final JobConsumerRegistry jobConsumers = new JobConsumerRegistry();
 
     public BusRegistrationConfiguratorImpl(ServiceCollection serviceCollection) {
+        this(serviceCollection, serviceCollection);
+    }
+
+    BusRegistrationConfiguratorImpl(ServiceCollection serviceCollection, ServiceCollection consumerServices) {
         this.serviceCollection = serviceCollection;
+        this.consumerServices = consumerServices;
         sendConfigurator.useFilter(new OpenTelemetrySendFilter());
         publishConfigurator.useFilter(new OpenTelemetryPublishFilter());
     }
@@ -200,7 +206,7 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
                     .orElseThrow(() -> new IllegalStateException("Registered consumer definition is missing."));
         }
 
-        serviceCollection.addScoped(consumerClass);
+        consumerServices.tryAddScoped(consumerClass);
         MessageConsumer annotation = consumerClass.getAnnotation(MessageConsumer.class);
         String attributeEndpointName = annotation != null && !annotation.value().isBlank()
                 ? annotation.value()
@@ -310,7 +316,7 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
         }
         for (ReflectionConsumerMethodDiscovery.Definition<?> definition : definitions) {
             if (definition.requiresInstance()) {
-                serviceCollection.addScoped(definition.declaringType());
+                consumerServices.tryAddScoped(definition.declaringType());
             }
             registerMethodDefinition(definition, endpointOverride);
         }
@@ -340,6 +346,14 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
         if (endpointName == null || endpointName.isBlank()) {
             throw new IllegalArgumentException("endpointName must not be blank");
         }
+        // Generated catalogs may register a method's declaring type with the transport collection.
+        // Copy that explicit activation recipe to the application scope used by the invoker.
+        if (consumerServices != serviceCollection && consumerServices.getDescriptors().stream()
+                .noneMatch(descriptor -> descriptor.getServiceType().equals(declaringType))) {
+            serviceCollection.getDescriptors().stream()
+                    .filter(descriptor -> descriptor.getServiceType().equals(declaringType))
+                    .findFirst().ifPresent(consumerServices::add);
+        }
         topology.registerConsumerMethod(
                 declaringType,
                 messageClass,
@@ -360,7 +374,7 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
             logger.debug("Consumer '{}' already registered, skipping", consumerClass.getSimpleName());
             return;
         }
-        serviceCollection.addScoped(consumerClass);
+        consumerServices.tryAddScoped(consumerClass);
         topology.registerConsumer(
                 consumerClass,
                 attributeEndpointName != null
@@ -387,7 +401,7 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
             return;
         }
 
-        serviceCollection.addScoped(consumerClass);
+        consumerServices.tryAddScoped(consumerClass);
         topology.registerConsumer(
                 consumerClass,
                 endpointName,
@@ -511,7 +525,7 @@ public class BusRegistrationConfiguratorImpl implements BusRegistrationConfigura
                     sp -> () -> new ConsoleLoggerFactory(new ConsoleLoggerConfig()));
         }
 
-        serviceCollection.addScoped(ConsumeContextProvider.class, sp -> () -> new ConsumeContextProvider());
+        serviceCollection.tryAddScoped(ConsumeContextProvider.class, sp -> () -> new ConsumeContextProvider());
         serviceCollection.addScoped(SendEndpointProvider.class,
                 sp -> () -> new SendEndpointProviderImpl(
                         sp.getService(ConsumeContextProvider.class),
