@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a [live MQTT transport](docs/mqtt-transport.md) for device commands and published events.
+
 This changelog summarizes the bigger themes in the repository history rather than every individual commit.
 
 ## 2026-10-26

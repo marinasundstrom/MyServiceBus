@@ -55,6 +55,7 @@ Continue with the [.NET quick start](#c) to register the bus, configure RabbitMQ
 | `Sundstrom.MyServiceBus.Monitoring` | Optional batched runtime monitoring exporter and collector protocol |
 | [`Sundstrom.MyServiceBus.RabbitMq`](https://www.nuget.org/packages/Sundstrom.MyServiceBus.RabbitMq) | RabbitMQ transport and configuration integration |
 | `Sundstrom.MyServiceBus.AzureServiceBus` | Verified-preview Azure Service Bus transport for direct send and publish/subscribe |
+| `Sundstrom.MyServiceBus.Mqtt` | [MQTT transport](docs/mqtt-transport.md) for live commands and events |
 | `Sundstrom.MyServiceBus.AmazonSqs` | Amazon SQS queues and SNS publish/subscribe transport |
 | [`Sundstrom.MyServiceBus.Testing`](https://www.nuget.org/packages/Sundstrom.MyServiceBus.Testing) | In-memory test harness and testing utilities |
 

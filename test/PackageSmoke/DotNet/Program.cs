@@ -23,6 +23,7 @@ if (!consumed)
 _ = typeof(IMessageBus);
 _ = typeof(IBusInspectionProvider);
 _ = typeof(MonitoringExporterOptions);
+_ = typeof(MqttRegistration);
 _ = typeof(RabbitMqFactoryConfigurator);
 _ = typeof(AzureServiceBusFactoryConfigurator);
 _ = typeof(AmazonSqsFactoryConfigurator);

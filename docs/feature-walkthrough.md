@@ -2013,3 +2013,7 @@ subscriptions described in [contract migration](development/message-contract-mig
 Amazon SNS/SQS publishes to the selected contract topic; use `Publish<IOrder>(order)`
 in C# or `publish(order, IOrder.class)` in Java for an interface subscription.
 Both cloud receivers accept matching contracts anywhere in the envelope's type list.
+
+## MQTT device messaging
+
+Use the [MQTT transport](mqtt-transport.md) to send a typed command to one named device endpoint and publish its completion to connected subscribers.

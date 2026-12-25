@@ -34,6 +34,7 @@ projects=(
   MyServiceBus.PostgreSql
   MyServiceBus.Inspection
   MyServiceBus.Monitoring
+  MyServiceBus.Mqtt
   MyServiceBus.RabbitMq
   MyServiceBus.AzureServiceBus
   MyServiceBus.AmazonSqs

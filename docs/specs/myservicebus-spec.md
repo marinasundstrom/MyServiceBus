@@ -217,3 +217,7 @@ The base specification does not require:
 - multiple hosted buses in one application.
 
 These boundaries allow MyServiceBus to grow from two aligned implementations into a specification that future implementations can follow.
+
+### MQTT
+
+The [MQTT transport mapping](../mqtt-transport.md) defines live directed endpoints, event topic naming, the wire envelope and QoS 0 delivery semantics.
