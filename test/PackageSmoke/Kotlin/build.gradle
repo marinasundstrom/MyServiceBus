@@ -38,8 +38,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.github.marinasundstrom.myservicebus:myservicebus-kotlin:0.1.0-preview.12'
-    ksp 'io.github.marinasundstrom.myservicebus:myservicebus-kotlin-processor:0.1.0-preview.12'
+    implementation 'io.github.marinasundstrom.myservicebus:myservicebus-kotlin:0.1.0-preview.13'
+    ksp 'io.github.marinasundstrom.myservicebus:myservicebus-kotlin-processor:0.1.0-preview.13'
 }
 
 kotlin {
