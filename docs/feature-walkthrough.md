@@ -1438,7 +1438,7 @@ public sealed class DispatchDeviceCommand(IOrderRepository orders, IMqttBus mqtt
 }
 ```
 
-The .NET host starts and stops the registered buses. Application code injects `IMessageBus` for the default bus and `IMqttBus` for MQTT. The marker overload uses runtime proxy generation and requires dynamic code.
+The .NET host starts and stops the registered buses. Application code injects `IMessageBus` for the default bus and `IMqttBus` for MQTT. For NativeAOT, reference the `Sundstrom.MyServiceBus.Generators` analyzer in the application and make the empty marker interface accessible to generated code. The same `AddServiceBus<IMqttBus>` call then uses a compiled adapter. The ordinary JIT runtime can also create a proxy when the analyzer is absent.
 
 In Java, declare the additional bus as an interface and pass its class token during registration. The application container constructs consumers and their dependencies. Each registration configures its own transport and endpoint bindings.
 

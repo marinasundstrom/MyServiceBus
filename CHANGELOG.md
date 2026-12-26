@@ -1,6 +1,6 @@
 # Changelog
 
-- Added optional marker-interface buses in C# and Java. Consumers can use shared application services and publish through another transport in the same service.
+- Added optional marker-interface buses in C# and Java. Consumers can use shared application services and publish through another transport in the same service. The .NET source generator also emits marker adapters for NativeAOT.
 
 - Add a [live MQTT transport](docs/mqtt-transport.md) for device commands and published events.
 

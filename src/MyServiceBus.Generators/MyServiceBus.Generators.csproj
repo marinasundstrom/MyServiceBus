@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <IsPackable>true</IsPackable>
     <PackageId>Sundstrom.MyServiceBus.Generators</PackageId>
-    <Description>Compile-time consumer discovery and registration for MyServiceBus.</Description>
+    <Description>Compile-time consumer registration and MultiBus marker adapters for MyServiceBus.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>

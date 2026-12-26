@@ -9,10 +9,23 @@ var services = new ServiceCollection();
 var probe = new AotSmokeProbe();
 var serialization = new EnvelopeSerializerFactory(AotSmokeJsonContext.Default.Options);
 services.AddSingleton(probe);
-services.AddServiceBus(configurator =>
+services.AddServiceBus<DeviceEndpoint.Bus<AotSmokeMessage>>(configurator =>
 {
     configurator.AddGeneratedConsumers();
-    configurator.Services.AddScoped<AotSmokeConsumer>(_ => new AotSmokeConsumer(probe));
+    configurator.Services.AddScoped<AotSmokeConsumer>(scope =>
+    {
+        _ = scope.GetRequiredService<IRequestClient<AotSmokeMessage>>();
+        return new AotSmokeConsumer(scope.GetRequiredService<AotSmokeProbe>());
+    });
+    configurator.ClearSerialization();
+    configurator.AddSerializer(serialization, isSerializer: true);
+    configurator.AddDeserializer(serialization, isDefault: true);
+    configurator.UsingMediator();
+});
+
+services.AddServiceBus(configurator =>
+{
+    DeviceEndpoint.RegisterForwarder(configurator);
     configurator.ClearSerialization();
     configurator.AddSerializer(serialization, isSerializer: true);
     configurator.AddDeserializer(serialization, isDefault: true);
@@ -21,7 +34,7 @@ services.AddServiceBus(configurator =>
 
 await using var provider = services.BuildServiceProvider();
 var bus = provider.GetRequiredService<IMessageBus>();
-var hostedService = provider.GetRequiredService<IHostedService>();
+var hostedServices = provider.GetServices<IHostedService>().ToArray();
 var message = new AotSmokeMessage("native-ready");
 var serializationContext = new MessageSerializationContext<AotSmokeMessage>(message)
 {
@@ -49,14 +62,16 @@ if (!inbound.TryGetMessage<AotSmokeMessage>(out var deserialized)
     throw new InvalidOperationException("Source-generated JSON NativeAOT round trip failed.");
 }
 
-await hostedService.StartAsync(CancellationToken.None);
+foreach (var service in hostedServices)
+    await service.StartAsync(CancellationToken.None);
 try
 {
-    await bus.Publish(message);
+    await bus.Publish(new ForwardToDevice(message));
 }
 finally
 {
-    await hostedService.StopAsync(CancellationToken.None);
+    foreach (var service in hostedServices.Reverse())
+        await service.StopAsync(CancellationToken.None);
 }
 
 var messageBound = ReferenceEquals(message, probe.Message);
@@ -69,12 +84,29 @@ if (!messageBound || !contextBound || !cancellationBound)
         $"Generated consumer dispatch binding failed: message={messageBound}, context={contextBound}, cancellation={cancellationBound}.");
 }
 
-Console.WriteLine("Generated interface-consumer dispatch .NET NativeAOT smoke test passed.");
+Console.WriteLine("Generated MultiBus marker and interface-consumer dispatch .NET NativeAOT smoke test passed.");
+
+public sealed record ForwardToDevice(AotSmokeMessage Message);
+
+internal static class DeviceEndpoint
+{
+    internal interface Bus<TDevice> : IMessageBus { }
+
+    public static void RegisterForwarder(IBusRegistrationConfigurator bus) =>
+        bus.AddConsumer<Forwarder, ForwardToDevice>(
+            sp => new Forwarder(sp.GetRequiredService<Bus<AotSmokeMessage>>()));
+
+    private sealed class Forwarder(Bus<AotSmokeMessage> devices) : IConsumer<ForwardToDevice>
+    {
+        public Task Consume(ConsumeContext<ForwardToDevice> context) => devices.Publish(context.Message.Message);
+    }
+}
 
 public sealed record AotSmokeMessage(string Value);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(AotSmokeMessage))]
+[JsonSerializable(typeof(ForwardToDevice))]
 internal partial class AotSmokeJsonContext : JsonSerializerContext
 {
 }

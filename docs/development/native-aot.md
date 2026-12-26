@@ -74,6 +74,14 @@ The typed runtime path avoids:
 `AddConsumer<TConsumer, TMessage>()` is also suitable for AOT when consumers are registered explicitly.
 Interface-consumer activation must likewise remain statically visible. The smoke applications register their consumer factories explicitly after adding the generated topology catalog; this avoids asking the dependency-injection container to discover constructors that trimming may remove.
 
+## .NET MultiBus markers
+
+The same analyzer generates concrete adapters for accessible, closed interfaces extending `IMessageBus`. Declare an empty marker such as `public interface IMqttBus : IMessageBus { }`, register it with `services.AddServiceBus<IMqttBus>(...)`, and inject `IMqttBus` into consumers or application services. A generated module initializer registers the adapter factory. Each service provider still owns its configured bus instance.
+
+Apply the existing AOT consumer and serialization guidance to each bus. The built-in consumer factory and request client support reference-type contracts in NativeAOT. For a custom open generic service registered inside a bus configuration, supply a closed registration for each type the bus uses.
+
+The .NET native smoke starts two in-memory buses, resolves a request client in the additional bus's consumer scope and delivers a message from the default bus through an injected marker. Run `eng/verify-dotnet-aot.sh` to publish and execute it on the current platform.
+
 ## Cross-language registration boundary
 
 The catalog concept is shared without requiring identical build tooling. Java supports explicit consumer/message and method-invoker registration, and the optional `myservicebus-processor` artifact uses standard JSR 269 annotation processing to emit the same calls. It has no Spring, Quarkus, Micronaut, or classpath-scanning requirement:
