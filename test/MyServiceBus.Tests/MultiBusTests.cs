@@ -173,6 +173,46 @@ public class MultiBusTests
         }
     }
 
+    public interface IBusDependency<T>
+    {
+        IMessageBus Bus { get; }
+    }
+
+    public sealed class BusDependency<T>(IMessageBus bus) : IBusDependency<T>
+    {
+        public IMessageBus Bus { get; } = bus;
+    }
+
+    [Fact]
+    public async Task Custom_open_generic_dependencies_still_bind_to_the_selected_bus_on_the_JIT()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        var inbox = new Inbox();
+        builder.Services.AddServiceBus<IDeviceBus>(bus =>
+        {
+            bus.Services.AddScoped(typeof(IBusDependency<>), typeof(BusDependency<>));
+            bus.AddConsumer<DeviceConsumer, Probe>(scope =>
+            {
+                var dependency = scope.GetRequiredService<IBusDependency<Probe>>();
+                Assert.Same(dependency, scope.GetRequiredService<IBusDependency<Probe>>());
+                Assert.Same(scope.GetRequiredService<IMessageBus>(), dependency.Bus);
+                return new DeviceConsumer(inbox);
+            });
+            bus.UsingMediator();
+        });
+        using var host = builder.Build();
+        await host.StartAsync();
+        try
+        {
+            await host.Services.GetRequiredService<IDeviceBus>().Publish(new Probe("42"));
+            Assert.Equal(["device-42"], inbox);
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
     [Fact]
     public void Additional_buses_require_unique_marker_interfaces()
     {

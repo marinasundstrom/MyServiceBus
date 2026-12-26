@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,7 +34,7 @@ internal sealed class BusServiceRegistration
                     application.AddSingleton(hostedService);
                 else
                     application.Add(ServiceDescriptor.Describe(typeof(IHostedService),
-                        sp => entry.Create(sp, typeof(IHostedService)), descriptor.Lifetime));
+                        sp => entry.Create(sp), descriptor.Lifetime));
                 continue;
             }
 
@@ -44,8 +45,7 @@ internal sealed class BusServiceRegistration
 
             if (descriptor.ServiceType.IsGenericTypeDefinition)
             {
-                application.Add(ServiceDescriptor.DescribeKeyed(typeof(OpenInstance<>), entry,
-                    typeof(OpenInstance<>), descriptor.Lifetime));
+                entry.RegisterOpen(application);
             }
             else if (entry.Instance is { } instance)
             {
@@ -54,7 +54,7 @@ internal sealed class BusServiceRegistration
             else
             {
                 application.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, entry,
-                    (sp, _) => entry.Create(sp, descriptor.ServiceType), descriptor.Lifetime));
+                    (sp, _) => entry.Create(sp), descriptor.Lifetime));
             }
         }
     }
@@ -63,10 +63,29 @@ internal sealed class BusServiceRegistration
 
     private sealed class Entry(BusServiceRegistration registration, ServiceDescriptor descriptor)
     {
+        private bool usesDynamicHolder;
+
         public object? Instance => descriptor.IsKeyedService
             ? descriptor.KeyedImplementationInstance : descriptor.ImplementationInstance;
 
-        public object Create(IServiceProvider application, Type requested)
+        public IServiceProvider Bind(IServiceProvider application) => registration.Bind(application);
+
+        public void RegisterOpen(IServiceCollection application)
+        {
+            var implementation = descriptor.IsKeyedService ? descriptor.KeyedImplementationType : descriptor.ImplementationType;
+            if (implementation == typeof(ScopeConsumerFactory<>) && descriptor.ServiceType == typeof(IConsumerFactory<>))
+                application.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, this, typeof(BoundConsumerFactory<>), descriptor.Lifetime));
+            else if (implementation == typeof(GenericRequestClient<>) && descriptor.ServiceType == typeof(IRequestClient<>))
+                application.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, this, typeof(BoundRequestClient<>), descriptor.Lifetime));
+            else
+            {
+                usesDynamicHolder = true;
+                if (RuntimeFeature.IsDynamicCodeSupported)
+                    application.Add(ServiceDescriptor.DescribeKeyed(typeof(OpenInstance<>), this, typeof(OpenInstance<>), descriptor.Lifetime));
+            }
+        }
+
+        public object Create(IServiceProvider application)
         {
             if (Instance is { } instance)
                 return instance;
@@ -76,18 +95,46 @@ internal sealed class BusServiceRegistration
             if (!descriptor.IsKeyedService && descriptor.ImplementationFactory is { } factory)
                 return factory(provider);
             var type = descriptor.IsKeyedService ? descriptor.KeyedImplementationType! : descriptor.ImplementationType!;
-            if (type.IsGenericTypeDefinition)
-                type = type.MakeGenericType(requested.GenericTypeArguments);
             return ActivatorUtilities.CreateInstance(provider, type);
+        }
+
+        public object CreateOpen(IServiceProvider application, Type requested)
+        {
+            var implementation = descriptor.IsKeyedService ? descriptor.KeyedImplementationType : descriptor.ImplementationType;
+            if (implementation?.IsGenericTypeDefinition != true)
+                return Create(application);
+            return ActivatorUtilities.CreateInstance(Bind(application), implementation.MakeGenericType(requested.GenericTypeArguments));
         }
 
         public object Resolve(IServiceProvider application, Type requested)
         {
-            if (!descriptor.ServiceType.IsGenericTypeDefinition)
-                return application.GetRequiredKeyedService(requested, this);
-            var holder = typeof(OpenInstance<>).MakeGenericType(requested);
-            return ((IOpenInstance)application.GetRequiredKeyedService(holder, this)).Value;
+            if (usesDynamicHolder)
+            {
+                if (!RuntimeFeature.IsDynamicCodeSupported)
+                    throw new NotSupportedException($"Register a closed implementation for custom bus service {requested} under NativeAOT.");
+                var holder = typeof(OpenInstance<>).MakeGenericType(requested);
+                return ((IOpenInstance)application.GetRequiredKeyedService(holder, this)).Value;
+            }
+            return application.GetRequiredKeyedService(requested, this);
         }
+    }
+
+    private sealed class BoundConsumerFactory<T>(IServiceProvider application, [ServiceKey] Entry entry)
+        : ScopeConsumerFactory<T>(entry.Bind(application)) where T : class;
+
+    private sealed class BoundRequestClient<T>(IServiceProvider application, [ServiceKey] Entry entry)
+        : IRequestClient<T>, IDisposable where T : class
+    {
+        private readonly GenericRequestClient<T> client = ActivatorUtilities.CreateInstance<GenericRequestClient<T>>(entry.Bind(application));
+        public Task<Response<TResponse>> GetResponseAsync<TResponse>(T request, Action<ISendContext>? contextCallback = null,
+            CancellationToken cancellationToken = default, RequestTimeout timeout = default) where TResponse : class =>
+            client.GetResponseAsync<TResponse>(request, contextCallback, cancellationToken, timeout);
+
+        public Task<Response<T1, T2>> GetResponseAsync<T1, T2>(T request, Action<ISendContext>? contextCallback = null,
+            CancellationToken cancellationToken = default, RequestTimeout timeout = default) where T1 : class where T2 : class =>
+            client.GetResponseAsync<T1, T2>(request, contextCallback, cancellationToken, timeout);
+
+        public void Dispose() => client.Dispose();
     }
 
     // Built-in DI supports open generic implementation types, but not open generic factories.
@@ -97,7 +144,7 @@ internal sealed class BusServiceRegistration
     private sealed class OpenInstance<T>(IServiceProvider application, [ServiceKey] Entry entry)
         : IOpenInstance, IDisposable, IAsyncDisposable
     {
-        public object Value { get; } = entry.Create(application, typeof(T));
+        public object Value { get; } = entry.CreateOpen(application, typeof(T));
         public void Dispose() => (Value as IDisposable)?.Dispose();
         public async ValueTask DisposeAsync()
         {
