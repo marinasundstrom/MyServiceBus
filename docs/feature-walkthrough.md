@@ -1440,6 +1440,23 @@ public sealed class DispatchDeviceCommand(IOrderRepository orders, IMqttBus mqtt
 
 The .NET host starts and stops the registered buses. Application code injects `IMessageBus` for the default bus and `IMqttBus` for MQTT. For NativeAOT, reference the `Sundstrom.MyServiceBus.Generators` analyzer in the application and make the empty marker interface accessible to generated code. The same `AddServiceBus<IMqttBus>` call then uses a compiled adapter. The ordinary JIT runtime can also create a proxy when the analyzer is absent.
 
+For the reverse flow, an MQTT consumer can forward the received command itself. For example, with MQTT as the default bus, register `ForwardDeviceCommand` on MQTT and configure RabbitMQ with `AddServiceBus<IRabbitBus>(...)`. The injected bus selects the outbound transport. Obtain a send endpoint from it to address one queue:
+
+```csharp
+public interface IRabbitBus : IMessageBus { }
+
+public sealed class ForwardDeviceCommand(IRabbitBus rabbit) : IConsumer<DeviceCommand>
+{
+    public async Task Consume(ConsumeContext<DeviceCommand> context)
+    {
+        var endpoint = await rabbit.GetSendEndpoint(new Uri("queue:device-commands"));
+        await endpoint.Send(context.Message, cancellationToken: context.CancellationToken);
+    }
+}
+```
+
+To publish the same command to RabbitMQ subscribers by message type, use `await rabbit.Publish(context.Message, cancellationToken: context.CancellationToken)` in the consumer. Calling `context.Publish` uses the receiving MQTT bus.
+
 In Java, declare the additional bus as an interface and pass its class token during registration. The application container constructs consumers and their dependencies. Each registration configures its own transport and endpoint bindings.
 
 ```java
@@ -1483,6 +1500,8 @@ try (var host = application.getRequiredService(MessageBusHost.class)) {
     runService(application);
 }
 ```
+
+For MQTT ingress and RabbitMQ egress in Java, inject the registered RabbitMQ bus into the MQTT consumer. Return `rabbit.publish(context.getMessage())` to publish by type, or `rabbit.getSendEndpoint("queue:device-commands").send(context.getMessage())` to send to one queue.
 
 The Java host starts the buses in registration order and stops them in reverse order. A failed startup stops buses that already started. This follows the default-bus and marker-interface conventions in [MassTransit MultiBus](https://masstransit.io/documentation/configuration/multibus).
 
