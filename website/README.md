@@ -32,7 +32,7 @@ and reusable presentation such as concept cards and next-page links is supplied 
 
 All documentation routes use this content/presentation split. The route files stay
 as small wrappers so they can apply the shared documentation layout and, where
-needed, route metadata. The interactive landing page remains in React.
+needed, route metadata. The homepage and /docs share the introduction. Add new guides to the topic list in app/components/DocsNavigation.tsx.
 
 ## Independent publishing
 

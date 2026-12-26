@@ -108,21 +108,9 @@ await bus.Publish(new SubmitOrder(Guid.NewGuid()));`,
 }`,
 };
 
-<p className="docs-kicker">Getting started</p>
+# Publish your first message
 
-# Publish your first message.
-
-<p className="docs-summary">In five short steps, start RabbitMQ, register a consumer, and publish an event. Choose C#, Java, or Kotlin at each step.</p>
-
-<div className="callout">
-  <strong>A concrete transport for the first run</strong>
-  <p>This walkthrough uses RabbitMQ so every infrastructure step is reproducible. Contracts, consumers, send, publish, request, retry, and fault concepts remain transport-neutral; only setup and transport configuration change for Azure Service Bus.</p>
-</div>
-
-<div className="callout callout-accent">
-  <strong>Native composition for each JVM language</strong>
-  <p>Java uses the MyServiceBus-first decorator style for a managed service graph. Kotlin uses native extensions over the same JVM runtime, removing the decorator and class-literal ceremony. Applications with an existing Spring, CDI, Dagger, Guice, or application-owned environment can still use the bus factory as their integration boundary. See the{' '} <Link href="/docs/java-adoption">container and application-factory examples</Link>.</p>
-</div>
+<p className="docs-summary">Run RabbitMQ locally and publish a message to a typed consumer. You’ll need Docker and a .NET or JVM project. Choose your language in each code example.</p>
 
 <ol className="step-list">
   <li>

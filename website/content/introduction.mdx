@@ -1,76 +1,24 @@
-import Link from 'next/link';
-import LanguageTabs from '../app/components/LanguageTabs';
+import Link from "next/link";
 
-export const helloWorld = {
-  csharp: `public record SubmitOrder(Guid OrderId);
+# MyServiceBus documentation
 
-public class SubmitOrderConsumer : IConsumer<SubmitOrder>
-{
-    public Task Consume(ConsumeContext<SubmitOrder> context) =>
-        Console.Out.WriteLineAsync($"Order {context.Message.OrderId}");
-}`,
-  java: `public record SubmitOrder(UUID orderId) { }
+<p className="docs-summary">MyServiceBus is a messaging library for .NET and the JVM. Send a command to one endpoint, publish an event to subscribers, or request a reply. C# and Java services can exchange messages using the same contracts.</p>
 
-public class SubmitOrderConsumer implements Consumer<SubmitOrder> {
-    public CompletableFuture<Void> consume(
-            ConsumeContext<SubmitOrder> context) {
-        System.out.println("Order " + context.getMessage().orderId());
-        return CompletableFuture.completedFuture(null);
-    }
-}`,
-  kotlin: `data class SubmitOrder(val orderId: UUID)
-
-class SubmitOrderConsumer : Consumer<SubmitOrder> {
-    override suspend fun consume(context: ConsumeContext<SubmitOrder>) {
-        println("Order \${context.message.orderId}")
-    }
-}`,
-};
-
-<p className="docs-kicker">Introduction</p>
-
-# MyServiceBus at a glance.
-
-<p className="docs-summary">MyServiceBus is a pre-1.0 asynchronous messaging runtime with aligned C# and Java APIs and an experimental native Kotlin projection. It provides RabbitMQ-backed messaging, preview Azure Service Bus and Amazon SQS/SNS transports, and an in-process mediator built around MassTransit-familiar concepts.</p>
-
-<div className="callout callout-accent">
-  <strong>Current scope</strong>
-  <p>RabbitMQ is the verified broker profile. Azure Service Bus and Amazon SQS/SNS are preview profiles with explicitly documented verification boundaries. MyServiceBus is not a drop-in replacement for every MassTransit feature; choreography declarations, saga state machines, workflow monitoring, and Raven integration are available as evolving preview surfaces.</p>
+<div className="start-guides">
+  <Link href="/docs/getting-started"><span>Broker messaging</span><strong>Publish your first message <b aria-hidden="true">→</b></strong><p>Start RabbitMQ, register a consumer, and publish a message from C#, Java, or Kotlin.</p></Link>
+  <Link href="/docs/mediator"><span>In-process messaging</span><strong>Use the mediator <b aria-hidden="true">→</b></strong><p>Dispatch commands, queries, and notifications to handlers in the same application.</p></Link>
 </div>
 
-<h2 id="why">Decision snapshot</h2>
+## Browse by task
 
-<div className="docs-feature-grid">
-  <div><span>01</span><h3>Primary fit</h3><p>C#, Java, and Kotlin services that need corresponding message contracts, consumer semantics, and failure behavior.</p></div>
-  <div><span>02</span><h3>Broker baseline</h3><p>RabbitMQ is the most established profile; Azure Service Bus and Amazon SQS/SNS retain preview boundaries.</p></div>
-  <div><span>03</span><h3>Local dispatch</h3><p>The mediator supports commands, queries, notifications, handlers, and generated dispatch without a broker.</p></div>
-  <div><span>04</span><h3>Compatibility</h3><p>MassTransit interoperability is pinned to named versions, transports, and tested message flows.</p></div>
-  <div><span>05</span><h3>Maturity</h3><p>APIs can change before 1.0, and production promotion remains capability-specific rather than project-wide.</p></div>
-  <div><span>06</span><h3>License and support</h3><p>The core is MIT-licensed; there is no equivalent of MassTransit&apos;s commercial support relationship today.</p></div>
-</div>
+| Task | Guides |
+| --- | --- |
+| Define and route messages | [Message contracts](/docs/concepts/messages) · [Send or publish](/docs/concepts/message-intent) · [Request a reply](/docs/concepts/requests) |
+| Configure a transport | [RabbitMQ](/docs/rabbitmq) · [Azure Service Bus](/docs/azure-service-bus) · [Amazon SQS/SNS](/docs/amazon-sqs) · [MQTT](/docs/mqtt) |
+| Handle messages | [Receive endpoints](/docs/concepts/receive-endpoints) · [Consumer methods](/docs/consumer-methods) · [Middleware](/docs/filters) |
+| Manage delivery | [Retries and faults](/docs/concepts/reliability) · [Transactional outbox](/docs/transactional-outbox) · [Scheduling](/docs/scheduling) |
+| Test and observe a service | [In-memory testing](/docs/testing) · [Runtime monitoring](/docs/runtime-monitoring) |
 
-<h2 id="same-concept">The same concept, idiomatic code</h2>
+## Versions and compatibility
 
-The APIs do not try to look identical. They preserve the same behavior while following each platform’s conventions for dependency injection, asynchronous work, and type systems.
-
-<LanguageTabs csharp={helloWorld.csharp} java={helloWorld.java} kotlin={helloWorld.kotlin} />
-
-<div className="callout callout-accent">
-  <strong>Following the Kotlin experiment?</strong>
-  <p>The <Link href="/docs/kotlin">dedicated Kotlin guide</Link> tracks the coroutine-native facade, its shared JVM boundary, and the MVP gate before announcement.</p>
-</div>
-
-<div className="callout">
-  <strong>Adding MyServiceBus to an existing Java application?</strong>
-  <p>Keep Spring, CDI, Dagger, or your application-owned object graph in charge and connect it through the bus factory. Review the{' '} <Link href="/docs/java-adoption">concrete Java adoption examples →</Link></p>
-</div>
-
-<div className="callout">
-  <strong>Looking for in-process dispatch?</strong>
-  <p>The <Link href="/docs/mediator">mediator guide</Link> covers generated local commands, queries, and notifications—and where broker durability becomes necessary.</p>
-</div>
-
-<div className="next-card">
-  <div><span>Next</span><strong>Evaluate fit and trade-offs</strong></div>
-  <Link href="/docs/why-myservicebus">Why MyServiceBus? →</Link>
-</div>
+MyServiceBus is in preview. RabbitMQ is the verified broker profile. Azure Service Bus and Amazon SQS/SNS have preview profiles, and MQTT supports live device messaging. The [supported versions](/docs/supported-versions) page lists runtime and broker versions. See [platform parity](/docs/platform-parity) for language-specific features, including experimental Kotlin support.

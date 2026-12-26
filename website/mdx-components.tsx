@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { isValidElement, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, type ComponentPropsWithoutRef, type ReactElement } from 'react';
 import type { MDXComponents } from 'mdx/types';
 import CodeViewer from './app/components/CodeViewer';
 
@@ -36,27 +36,6 @@ function MarkdownTable(props: ComponentPropsWithoutRef<'table'>) {
   );
 }
 
-function ConceptCard({
-  children,
-  href,
-  label,
-  title,
-}: {
-  children: ReactNode;
-  href: string;
-  label: string;
-  title: string;
-}) {
-  return (
-    <Link href={href}>
-      <span>{label}</span>
-      <h2>{title}</h2>
-      <p>{children}</p>
-      <b>Read concept →</b>
-    </Link>
-  );
-}
-
 function NextCard({ href, label = 'Next', title }: { href: string; label?: string; title: string }) {
   return (
     <div className="next-card">
@@ -68,7 +47,6 @@ function NextCard({ href, label = 'Next', title }: { href: string; label?: strin
 
 const components: MDXComponents = {
   a: MarkdownLink,
-  ConceptCard,
   NextCard,
   pre: MarkdownCodeBlock,
   table: MarkdownTable,
