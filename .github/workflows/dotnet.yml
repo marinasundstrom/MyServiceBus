@@ -59,6 +59,8 @@ jobs:
         run: docker compose -f test/AmazonSqsLocalStack/compose.yaml down
       - name: Verify .NET NativeAOT application
         run: ./eng/verify-dotnet-aot.sh
+      - name: Verify NativeAOT MQTT to RabbitMQ send and publish
+        run: ./eng/verify-dotnet-aot-multibus.sh
       - name: Setup .NET 11 preview
         uses: actions/setup-dotnet@v6
         with:

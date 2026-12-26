@@ -1,0 +1,24 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "127.0.0.1::1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-t", "health", "-n"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbit:
+    image: rabbitmq:4.1.8-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: smoke
+      RABBITMQ_DEFAULT_PASS: smoke
+    ports:
+      - "127.0.0.1::5672"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "5672"]
+      interval: 3s
+      timeout: 10s
+      retries: 30

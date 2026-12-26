@@ -82,6 +82,8 @@ Apply the existing AOT consumer and serialization guidance to each bus. The buil
 
 The .NET native smoke starts two in-memory buses, resolves a request client in the additional bus's consumer scope and delivers a message from the default bus through an injected marker. Run `eng/verify-dotnet-aot.sh` to publish and execute it on the current platform.
 
+With Docker Compose available, run `./eng/verify-dotnet-aot-multibus.sh` to test with Mosquitto and RabbitMQ. The published native executable receives two commands on MQTT. Its consumer uses an injected RabbitMQ bus to send one command to the device queue and publish the other to both the device and audit queues. The test also checks that each MQTT delivery uses a distinct application-scoped dependency that is disposed after consumption.
+
 ## Cross-language registration boundary
 
 The catalog concept is shared without requiring identical build tooling. Java supports explicit consumer/message and method-invoker registration, and the optional `myservicebus-processor` artifact uses standard JSR 269 annotation processing to emit the same calls. It has no Spring, Quarkus, Micronaut, or classpath-scanning requirement:
