@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Extensions.Logging;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -24,7 +25,9 @@ public sealed class RabbitMqTransportFactory : ITransportFactory
     private readonly IBusHookDispatcher? _hooks;
 
     private readonly SemaphoreSlim _publishTopologyLock = new(1, 1);
-    private readonly HashSet<string> _publishedTypes = new();
+    private readonly HashSet<string[]> _publishedTopologies = new(EqualityComparer<string[]>.Create(
+        StructuralComparisons.StructuralEqualityComparer.Equals,
+        StructuralComparisons.StructuralEqualityComparer.GetHashCode));
 
     public Task PreparePublishTopology(Type messageType, CancellationToken cancellationToken = default)
         => PreparePublishTopology(MessageTypeCache.GetMessageTypes(messageType).Select(GetPublishEntityName).ToArray(), cancellationToken);
@@ -32,22 +35,22 @@ public sealed class RabbitMqTransportFactory : ITransportFactory
     public async Task PreparePublishTopology(IReadOnlyList<string> entityNames, CancellationToken cancellationToken = default)
     {
         if (entityNames.Count == 0) throw new ArgumentException("At least one publish entity is required.", nameof(entityNames));
-        var key = System.Text.Json.JsonSerializer.Serialize(entityNames);
+        var entities = entityNames.ToArray();
         await _publishTopologyLock.WaitAsync(cancellationToken);
         try
         {
-            if (_publishedTypes.Contains(key)) return;
+            if (_publishedTopologies.Contains(entities)) return;
             var connection = await _connectionProvider.GetOrCreateConnectionAsync(cancellationToken);
             await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
-            var source = entityNames[0];
+            var source = entities[0];
             await channel.ExchangeDeclareAsync(source, ExchangeType.Fanout, true, false, cancellationToken: cancellationToken);
-            foreach (var destination in entityNames.Skip(1).Distinct())
+            foreach (var destination in entities.Skip(1).Distinct())
             {
                 if (destination == source) continue;
                 await channel.ExchangeDeclareAsync(destination, ExchangeType.Fanout, true, false, cancellationToken: cancellationToken);
                 await channel.ExchangeBindAsync(destination, source, "", cancellationToken: cancellationToken);
             }
-            _publishedTypes.Add(key);
+            _publishedTopologies.Add(entities);
         }
         finally { _publishTopologyLock.Release(); }
     }
